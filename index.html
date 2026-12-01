@@ -54,7 +54,7 @@ button,input{font:inherit;color:inherit}
 .now-chip b{font-variant-numeric:tabular-nums}
 .walk-hint{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:rgba(29,27,24,.78);border-radius:999px;padding:6px 12px;font-size:13px;color:#fff;text-align:center;max-width:calc(100% - 24px);white-space:nowrap;pointer-events:none;transition:opacity .4s}
 .walk-hint.fade{opacity:0}
-.walk-pick{position:absolute;left:12px;bottom:14px;display:flex;align-items:center;gap:6px;background:rgba(29,27,24,.82);color:#fff;border-radius:999px;padding:0 4px 0 12px;height:40px;font-size:13px}
+.walk-pick{position:absolute;right:70px;bottom:16px;display:flex;align-items:center;gap:6px;background:rgba(29,27,24,.82);color:#fff;border-radius:999px;padding:0 4px 0 12px;height:40px;font-size:13px}
 .walk-pick select{font-size:16px;font-weight:600;color:#fff;background:transparent;border:0;height:40px;padding:0 6px;border-radius:999px;cursor:pointer}
 .walk-pick select option{color:#1d1b18}
 .app.walking .now-chip{display:none}
@@ -152,6 +152,10 @@ input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--sun);height:28px}
 .lab.sel .kbn{color:#d9d3c9}
 .lab.core{background:rgba(236,232,225,.85);font-weight:500;color:var(--ink2)}
 @media (max-width:380px){.chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.joy{position:absolute;left:16px;bottom:16px;width:108px;height:108px;border-radius:50%;background:rgba(29,27,24,.32);border:1.5px solid rgba(255,255,255,.7);touch-action:none;cursor:grab;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.joy::before{content:"";position:absolute;inset:30%;border-radius:50%;border:1px dashed rgba(255,255,255,.5)}
+.joy-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 2px 6px rgba(0,0,0,.25);pointer-events:none}
+.joy.on{background:rgba(224,120,47,.35)}
 </style>
 </head>
 <body>
@@ -180,9 +184,10 @@ input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--sun);height:28px}
     </div>
     <div class="now-chip" id="nowChip" aria-live="polite"></div>
     <div class="walk-hint" id="walkHint" hidden>
-      <span class="hint-mouse">드래그 = 둘러보기 · 바닥 누르기 = 그 자리로 · W A S D = 걷기</span>
-      <span class="hint-touch">끌기 = 둘러보기 · 바닥 누르기 = 그 자리로</span>
+      <span class="hint-mouse">조이스틱·W A S D = 걷기 · 드래그 = 둘러보기</span>
+      <span class="hint-touch">왼쪽 아래 조이스틱 = 걷기 · 화면 끌기 = 둘러보기</span>
     </div>
+    <div class="joy" id="joy" hidden aria-label="걷기 조이스틱"><div class="joy-knob" id="joyKnob"></div></div>
     <label class="walk-pick" id="walkPick" hidden><span>서 볼 곳</span><select id="walkRoom" aria-label="서 볼 곳 고르기"></select></label>
   </section>
 
@@ -2086,13 +2091,28 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
   WALK_SPOTS.forEach(([id, nm]) => { const o = document.createElement('option'); o.value = id; o.textContent = nm; $('walkRoom').appendChild(o); });
   $('walkRoom').addEventListener('change', (e) => { const w = WALK_SPOTS.find(q => q[0] === e.target.value); if (!w) return; placeWalk(w[2], w[3], w[4]); selectRoom(IDX[w[0]], false); });
   let hintT = 0;
+  // 조이스틱: 밀어낸 방향·거리만큼 걷는다(위 = 앞, 옆 = 옆걸음)
+  const joy = { x: 0, y: 0, id: null };
+  (function () {
+    const el = $('joy'), knob = $('joyKnob'), R = 36;
+    const setK = (dx, dy) => { knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; };
+    const move = (e) => {
+      const r = el.getBoundingClientRect(); let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+      setK(dx, dy); joy.x = dx / R; joy.y = dy / R; invalidate();
+    };
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); joy.id = e.pointerId; el.setPointerCapture(e.pointerId); el.classList.add('on'); fadeHint(); move(e); });
+    el.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) move(e); });
+    const end = (e) => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; setK(0, 0); el.classList.remove('on'); };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  })();
   function fadeHint() { $('walkHint').classList.add('fade'); }
   function setMode(v) {
     mode = v;
     document.querySelectorAll('.seg [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
     const walking = v === 'walk';
     controls.enabled = !walking;
-    $('walkHint').hidden = !walking; $('walkPick').hidden = !walking;
+    $('walkHint').hidden = !walking; $('walkPick').hidden = !walking; $('joy').hidden = !walking;
     clearTimeout(hintT);
     if (walking) { $('walkHint').classList.remove('fade'); hintT = setTimeout(fadeHint, 3500); }
     camera.fov = walking ? 68 : 32; camera.near = walking ? 0.08 : 0.1; camera.far = walking ? 400 : 2000; camera.updateProjectionMatrix();
@@ -2431,6 +2451,9 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
       const k = walk.keys, sp = 1.8 / 60;
       if (k.KeyW || k.ArrowUp) moveWalk(sp, 0); if (k.KeyS || k.ArrowDown) moveWalk(-sp, 0);
       if (k.KeyA) moveWalk(0, -sp); if (k.KeyD) moveWalk(0, sp);
+      if (joy.x || joy.y) {   // 조이스틱: 크게 밀수록 빠르게(최대 초당 2.2m), 가운데 근처는 무시
+        const m = Math.hypot(joy.x, joy.y); if (m > 0.15) { const f = (m - 0.15) / 0.85 / m * 2.2 / 60; moveWalk(-joy.y * f, joy.x * f); }
+      }
       if (k.ArrowLeft) { walk.yaw += 0.03; dirty = true; } if (k.ArrowRight) { walk.yaw -= 0.03; dirty = true; }
       if (walk.target) {   // 벽·창턱·붙박이를 뚫지 않고 직선으로 걸어감(막히면 멈춤)
         const dx = walk.target.x - walk.pos.x, dz = walk.target.z - walk.pos.z, dd = Math.hypot(dx, dz), st = Math.min(dd, 2.4 / 60);

@@ -13,12 +13,13 @@
   font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{font-size:15px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 384px;height:100%}
-.stage{position:relative;overflow:hidden;min-height:0;touch-action:none}
+.stage{position:relative;overflow:hidden;min-height:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sky{position:absolute;inset:0;background:linear-gradient(180deg,#f1eee9 0%,#ddd7cf 100%);transition:background .4s}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
 .labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -51,12 +52,15 @@ button,input{font:inherit;color:inherit}
 .compass path{fill:#c4472b}.compass text{font-size:7px;font-weight:800;fill:#c4472b}
 .now-chip{position:absolute;left:14px;bottom:14px;background:rgba(29,27,24,.82);color:#fff;border-radius:12px;padding:7px 11px;font-size:13px;line-height:1.35;max-width:calc(100% - 90px)}
 .now-chip b{font-variant-numeric:tabular-nums}
-.walk-hint{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.9);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--ink2);text-align:center;max-width:calc(100% - 24px);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.walk-hint{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:rgba(29,27,24,.78);border-radius:999px;padding:6px 12px;font-size:13px;color:#fff;text-align:center;max-width:calc(100% - 24px);white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.walk-hint.fade{opacity:0}
+.walk-pick{position:absolute;left:12px;bottom:14px;display:flex;align-items:center;gap:6px;background:rgba(29,27,24,.82);color:#fff;border-radius:999px;padding:0 4px 0 12px;height:40px;font-size:13px}
+.walk-pick select{font-size:16px;font-weight:600;color:#fff;background:transparent;border:0;height:40px;padding:0 6px;border-radius:999px;cursor:pointer}
+.walk-pick select option{color:#1d1b18}
+.app.walking .now-chip{display:none}
 .hint-touch{display:none}
 @media (hover:none){.hint-mouse{display:none}.hint-touch{display:inline}}
-.walk-rooms{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:6px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
-.walk-rooms button{flex:0 0 auto}
-.walk-rooms button{border:1px solid var(--line);background:#fff;border-radius:999px;height:34px;padding:0 11px;cursor:pointer;font-size:13px}
+
 .panel{overflow-y:auto;padding:22px 18px 28px;border-left:1px solid var(--line);background:var(--paper);min-height:0}
 .head h1{font-size:22px;line-height:1.3;margin:2px 0 4px;letter-spacing:-.01em;text-wrap:balance}
 .eyebrow{margin:0;color:var(--sun);font-weight:700;font-size:13px;letter-spacing:.02em}
@@ -123,12 +127,17 @@ input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--sun);height:28px}
 .about-body td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .foot{font-size:13px;color:var(--muted);margin:16px 2px 0}
 @media (max-width:860px){
-  .app{display:block;height:auto}
-  .stage{position:sticky;top:0;height:54vh;height:54svh;min-height:300px;z-index:2;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+  /* 페이지는 고정, 아래 패널만 스크롤 — 3D 화면이 스크롤 따라 흔들리거나 주소창 접힘으로 크기가 바뀌지 않게 */
+  html,body{overflow:hidden}
+  .app{display:flex;flex-direction:column;height:100%}
+  .stage{flex:0 0 auto;height:52%;min-height:280px;z-index:2;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+  .panel{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .panel{border-left:0;padding:16px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px))}
   .seg button{height:40px;padding:0 12px}
   .walk-hint{top:112px}
   .tools{width:100%;justify-content:space-between}
+  .app.walking .tools{width:auto}
+  .app.walking .walk-hint{top:62px}
   .now-chip{font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){.sky,.switch input,.switch input::after{transition:none}}
@@ -171,10 +180,10 @@ input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--sun);height:28px}
     </div>
     <div class="now-chip" id="nowChip" aria-live="polite"></div>
     <div class="walk-hint" id="walkHint" hidden>
-      <span class="hint-mouse">드래그 = 둘러보기 · 바닥 누르기 = 그 자리로 걸어감 · W A S D·화살표 = 걷기</span>
-      <span class="hint-touch">끌기 = 둘러보기 · 바닥 누르기 = 그 자리로 걸어감</span>
-      <div class="walk-rooms" id="walkRooms" role="group" aria-label="방 안에 서 보기"></div>
+      <span class="hint-mouse">드래그 = 둘러보기 · 바닥 누르기 = 그 자리로 · W A S D = 걷기</span>
+      <span class="hint-touch">끌기 = 둘러보기 · 바닥 누르기 = 그 자리로</span>
     </div>
+    <label class="walk-pick" id="walkPick" hidden><span>서 볼 곳</span><select id="walkRoom" aria-label="서 볼 곳 고르기"></select></label>
   </section>
 
   <aside class="panel" id="panel">
@@ -1612,6 +1621,8 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
+  let dirty = true;                                  // 바뀐 것이 있을 때만 다시 그린다(휴대폰 부담·스크롤 흔들림 줄임)
+  const invalidate = () => { dirty = true; };
   const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 3000);
   // 레이어: 0 = 기본 · 2 = 걸어 보기에서만 보임(천장).
   // 그림자 전용 물체(윗층·주변 동)는 레이어 0에 두되 색·깊이를 쓰지 않는 재질로 숨긴다
@@ -2031,6 +2042,7 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
   controls.enableDamping = true; controls.dampingFactor = 0.08;
   controls.minDistance = 4; controls.maxDistance = 90; controls.maxPolarAngle = Math.PI * 0.49;
   controls.target.copy(CENTER);
+  controls.addEventListener('change', invalidate);   // 드래그·확대로 카메라가 움직이면 다시 그림
   let mode = 'iso', userMoved = false;
   controls.addEventListener('start', () => { userMoved = true; });
   const VIEW = {
@@ -2070,27 +2082,30 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
     ['kitchen', '주방', 7.2, 5.0, -Math.PI / 2], ['room2', '방2', 7.9, 3.4, -Math.PI / 2], ['room3', '방3', 8.6, 9.3, -Math.PI / 2],
     ['entry', '현관', 6.4, 11.0, 0],
   ];
-  function placeWalk(x, z, yaw) { walk.pos.set(x, levelAt(x, z) + WALK_EYE, z); if (yaw !== undefined) walk.yaw = yaw; walk.pitch = -0.08; walk.target = null; }
-  WALK_SPOTS.forEach(([id, nm, x, z, yaw]) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = nm;
-    b.addEventListener('click', () => { placeWalk(x, z, yaw); selectRoom(IDX[id], false); });
-    $('walkRooms').appendChild(b);
-  });
+  function placeWalk(x, z, yaw) { walk.pos.set(x, levelAt(x, z) + WALK_EYE, z); if (yaw !== undefined) walk.yaw = yaw; walk.pitch = -0.08; walk.target = null; invalidate(); }
+  WALK_SPOTS.forEach(([id, nm]) => { const o = document.createElement('option'); o.value = id; o.textContent = nm; $('walkRoom').appendChild(o); });
+  $('walkRoom').addEventListener('change', (e) => { const w = WALK_SPOTS.find(q => q[0] === e.target.value); if (!w) return; placeWalk(w[2], w[3], w[4]); selectRoom(IDX[w[0]], false); });
+  let hintT = 0;
+  function fadeHint() { $('walkHint').classList.add('fade'); }
   function setMode(v) {
     mode = v;
     document.querySelectorAll('.seg [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
     const walking = v === 'walk';
     controls.enabled = !walking;
-    $('walkHint').hidden = !walking;
-    camera.fov = walking ? 68 : 32; camera.updateProjectionMatrix();
+    $('walkHint').hidden = !walking; $('walkPick').hidden = !walking;
+    clearTimeout(hintT);
+    if (walking) { $('walkHint').classList.remove('fade'); hintT = setTimeout(fadeHint, 3500); }
+    camera.fov = walking ? 68 : 32; camera.near = walking ? 0.08 : 0.1; camera.far = walking ? 400 : 2000; camera.updateProjectionMatrix();
+    hiMeshes.forEach((m, k) => { m.visible = !walking && k === selected; });
     if (walking) { camera.layers.enable(2); applyLow(false); if (!walk.pos.lengthSq()) placeWalk(6.6, 7.4, Math.PI / 2); }
     else { camera.layers.disable(2); applyLow($('lowToggle').checked); setOrbitView(v, 700); }
     $('labels').style.display = walking ? 'none' : '';
     document.querySelector('.app').classList.toggle('walking', walking);
     pathLine.visible = !walking && $('pathToggle').checked; sunBall.visible = !walking && sunUp;
+    invalidate();
   }
   document.querySelectorAll('.seg [data-view]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.view)));
-  $('resetBtn').addEventListener('click', () => { if (mode === 'walk') placeWalk(6.6, 7.4, Math.PI / 2); else setOrbitView(mode, 700); });
+  $('resetBtn').addEventListener('click', () => { if (mode === 'walk') { placeWalk(6.6, 7.4, Math.PI / 2); $('walkRoom').value = 'living'; } else setOrbitView(mode, 700); });
 
   // 포인터: 궤도 보기에서는 누르면 방 선택, 걸어 보기에서는 드래그 = 둘러보기·누르기 = 이동
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -2099,7 +2114,7 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
   canvas.addEventListener('pointermove', (e) => {
     if (!pd) return;
     const dx = e.clientX - pd.x, dy = e.clientY - pd.y; pd.moved += Math.abs(dx) + Math.abs(dy);
-    if (mode === 'walk') { walk.yaw += dx * 0.0042; walk.pitch = Math.max(-1.1, Math.min(1.0, walk.pitch + dy * 0.0042)); pd.x = e.clientX; pd.y = e.clientY; }
+    if (mode === 'walk') { walk.yaw += dx * 0.0042; walk.pitch = Math.max(-1.1, Math.min(1.0, walk.pitch + dy * 0.0042)); pd.x = e.clientX; pd.y = e.clientY; if (pd.moved > 6) fadeHint(); invalidate(); }
   });
   canvas.addEventListener('pointerup', (e) => {
     if (!pd) return; const tap = pd.moved < 6; pd = null;
@@ -2127,7 +2142,7 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
     else if (!hits(nx, walk.pos.z)) walk.pos.x = nx;
     else if (!hits(walk.pos.x, nz)) walk.pos.z = nz;
     walk.pos.y = levelAt(walk.pos.x, walk.pos.z) + WALK_EYE;
-    walk.target = null;
+    walk.target = null; invalidate();
   }
 
   // ── 해 계산·표시 ─────────────────────────────────────────────────────
@@ -2252,7 +2267,7 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
     const sunnyNames = [];
     roomLabels.forEach((L) => { if (!L) return; const a = lit ? lit.area[L.i] : 0; const s = a >= 0.5; L.el.classList.toggle('sunny', s); if (s && ROOMS[L.i].kind !== 'balcony') sunnyNames.push(ROOMS[L.i].name); });
     $('nowChip').innerHTML = '<b>' + cur.m + '월 ' + cur.d + '일 ' + hm(tMin) + '</b> · ' + (sunUp ? (sunnyNames.length ? '해 드는 곳(바닥 0.5㎡ 이상): ' + sunnyNames.join('·') : '방 바닥 직사광 없음') : (beforeRise ? '해 뜨기 전' : '해 진 뒤'));
-    renderStripCursor(); renderRoom();
+    renderStripCursor(); renderRoom(); invalidate();
   }
   function mix(a, b, k) { return a.map((v, i) => Math.round(v + (b[i] - v) * k)); }
   $('timeRange').addEventListener('input', (e) => setTime(e.target.value));
@@ -2324,7 +2339,7 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
     selected = i;
     hiMeshes.forEach((m, k) => { m.visible = k === i && mode !== 'walk'; });
     roomLabels.forEach(L => { if (L) L.el.classList.toggle('sel', L.i === i); });
-    renderRoom(); renderStripCursor();
+    renderRoom(); renderStripCursor(); invalidate();
     if (focus && mode !== 'walk') {
       const r = ROOMS[i], c = new THREE.Vector3(r.label[0], r.level, r.label[1]);
       const off = camera.position.clone().sub(controls.target).setLength(Math.max(11, Math.sqrt(r.area) * 3.4));
@@ -2338,17 +2353,18 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
     groups.wallsLow.forEach(m => { m.visible = on; });
     paneMeshes.forEach(p => { p.mesh.scale.y = on ? Math.max(0.001, Math.min(1, (LOW_H - p.box[2]) / (p.box[3] - p.box[2]))) : 1; p.mesh.position.y = on ? (p.box[2] + Math.min(LOW_H, p.box[3])) / 2 : (p.box[2] + p.box[3]) / 2; p.mesh.visible = !on || p.box[2] < LOW_H; });
     (groups.frames || []).concat(groups.casing || []).forEach(m => { m.visible = !on; });
+    invalidate();
   }
   $('lowToggle').addEventListener('change', (e) => { if (mode !== 'walk') applyLow(e.target.checked); });
-  $('furnToggle').addEventListener('change', (e) => { (groups.furniture || []).forEach(m => { m.visible = e.target.checked; }); });
-  $('ghostToggle').addEventListener('change', (e) => { ghost.visible = e.target.checked; controls.maxDistance = e.target.checked ? 260 : 90; if (e.target.checked && mode !== 'walk') { const off = camera.position.clone().sub(controls.target).setLength(110); flyTo(CENTER.clone(), CENTER.clone().add(off), 700); } });
-  $('pathToggle').addEventListener('change', (e) => { pathLine.visible = e.target.checked && mode !== 'walk'; });
+  $('furnToggle').addEventListener('change', (e) => { (groups.furniture || []).forEach(m => { m.visible = e.target.checked; }); invalidate(); });
+  $('ghostToggle').addEventListener('change', (e) => { ghost.visible = e.target.checked; invalidate(); controls.maxDistance = e.target.checked ? 260 : 90; if (e.target.checked && mode !== 'walk') { const off = camera.position.clone().sub(controls.target).setLength(110); flyTo(CENTER.clone(), CENTER.clone().add(off), 700); } });
+  $('pathToggle').addEventListener('change', (e) => { pathLine.visible = e.target.checked && mode !== 'walk'; invalidate(); });
   // 화면 표시 켜고 끄기(이름표·방위·치수)
   const show = { labels: true, dirs: false, dims: false };
   function setShow(k, on) {
     show[k] = on;
     const btn = { labels: 'tgLabels', dirs: 'tgDirs', dims: 'tgDims' }[k];
-    $(btn).setAttribute('aria-pressed', on ? 'true' : 'false');
+    $(btn).setAttribute('aria-pressed', on ? 'true' : 'false'); invalidate();
     if (k === 'dims') { dimGroup.visible = on; $('labels').classList.toggle('show-dims', on); measureLabels(); }
   }
   $('tgLabels').addEventListener('click', () => setShow('labels', !show.labels));
@@ -2357,10 +2373,14 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
 
   // ── 크기·그리기 루프 ────────────────────────────────────────────────
   const stage = $('stage');
+  let lastW = 0, lastH = 0;
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
+    if (w === lastW && h === lastH) return;   // 같은 크기면 캔버스를 다시 만들지 않는다(깜빡임 방지)
+    lastW = w; lastH = h;
     renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
     if (mode !== 'walk' && !userMoved && !anim) setOrbitView(mode, 0);   // 손대기 전이면 새 크기에 다시 맞춤
+    invalidate();
   }
   new ResizeObserver(resize).observe(stage); resize();
   const v3 = new THREE.Vector3();
@@ -2400,7 +2420,7 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
   }
   function frame(now) {
     requestAnimationFrame(frame);
-    if (anim) anim(now);
+    if (anim) { anim(now); dirty = true; }
     if (playing) {
       const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
       playT += dt * 60;   // 1초 = 1시간, 화면 주사율과 무관
@@ -2411,15 +2431,18 @@ const DAYLIGHT = {"zones":{"master":{"rooms":["master"],"A_floor":16.38,"perim":
       const k = walk.keys, sp = 1.8 / 60;
       if (k.KeyW || k.ArrowUp) moveWalk(sp, 0); if (k.KeyS || k.ArrowDown) moveWalk(-sp, 0);
       if (k.KeyA) moveWalk(0, -sp); if (k.KeyD) moveWalk(0, sp);
-      if (k.ArrowLeft) walk.yaw += 0.03; if (k.ArrowRight) walk.yaw -= 0.03;
+      if (k.ArrowLeft) { walk.yaw += 0.03; dirty = true; } if (k.ArrowRight) { walk.yaw -= 0.03; dirty = true; }
       if (walk.target) {   // 벽·창턱·붙박이를 뚫지 않고 직선으로 걸어감(막히면 멈춤)
         const dx = walk.target.x - walk.pos.x, dz = walk.target.z - walk.pos.z, dd = Math.hypot(dx, dz), st = Math.min(dd, 2.4 / 60);
         if (dd < 0.03) walk.target = null;
         else { const nx = walk.pos.x + dx / dd * st, nz = walk.pos.z + dz / dd * st; if (hits(nx, nz)) walk.target = null; else { walk.pos.x = nx; walk.pos.z = nz; walk.pos.y = levelAt(nx, nz) + WALK_EYE; } }
+        dirty = true;
       }
       camera.position.copy(walk.pos);
       camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
-    } else controls.update();
+    } else if (controls.update()) dirty = true;
+    if (!dirty) return;
+    dirty = false;
     renderer.render(scene, camera);
     if (mode !== 'walk') {
       const w = stage.clientWidth, h = stage.clientHeight, dist = camera.position.distanceTo(controls.target);
